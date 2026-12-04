@@ -32,11 +32,12 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .cam .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;text-align:center;padding:16px}
 .cam.leido .mira{border-color:#4fe3a0}
 .who{font-size:22px;font-weight:800;line-height:1.15;margin:0}
-.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 .pick button{min-height:60px;padding:6px}
 .p1{background:var(--tealbg);color:var(--tealt);border-color:var(--tealt)}
 .p05{background:var(--goldbg);color:var(--gold);border-color:var(--gold)}
 .p0{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.pa{background:var(--bg);color:var(--mut);border-color:var(--mut)}
 .ok{background:var(--tealbg);border-color:var(--tealt)}.warn{background:var(--goldbg);border-color:var(--gold)}.no{background:var(--redbg);border-color:var(--red)}
 .bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--tealt)}
 ul.list{list-style:none;margin:0;padding:0}
@@ -128,7 +129,7 @@ ul.list .n{color:var(--mut);width:2.2em;font-variant-numeric:tabular-nums}ul.lis
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const ETQ={1:'Completo',0.5:'Medio',0:'No entregó'},CLS={1:'p1',0.5:'p05',0:'p0'};
+const ETQ={1:'Completo',0.5:'Medio',0:'No entregó',A:'Ausente'},CLS={1:'p1',0.5:'p05',0:'p0',A:'pa'};
 let cfg=ls.get('cfg',{url:'',clave:''}),datos=ls.get('datos',{cursos:{},actividades:[],registros:{}}),cola=ls.get('cola',[]);
 let cur=ls.get('cur',''),act='',pend=null,enviando=false,stream=null,detector=null,pausa=false,ultimo={t:'',hasta:0},audio=null;
 
@@ -185,7 +186,7 @@ function setPanel(cls,html){const p=$('panel');p.className='card'+(cls?' '+cls:'
 function mostrarPick(n){
  const c=C(),s=c&&c.estudiantes.find(x=>x.n===n);if(!s)return;
  pend=n;pausa=true;const v=reg(cur,act,n);
- setPanel('',`<p class="lbl">N° ${n} · ${esc(codigo(c,n))}</p><p class="who">${esc(s.nombre)}</p>${v!==null?`<p style="margin:6px 0 0;color:var(--gold);font-weight:600">Ya tiene "${ETQ[v]}" en esta actividad. Elige solo si quieres cambiarlo.</p>`:''}<div class="pick"><button class="p1" data-p="1">Completo</button><button class="p05" data-p="0.5">Medio</button><button class="p0" data-p="0">No entregó</button></div><div class="row" style="margin-top:8px"><button data-p="x">Cancelar</button>${v!==null?'<button class="danger" data-p="q">Quitar registro</button>':''}</div>`);
+ setPanel('',`<p class="lbl">N° ${n} · ${esc(codigo(c,n))}</p><p class="who">${esc(s.nombre)}</p>${v!==null?`<p style="margin:6px 0 0;color:var(--gold);font-weight:600">Ya tiene "${ETQ[v]}" en esta actividad. Elige solo si quieres cambiarlo.</p>`:''}<div class="pick"><button class="p1" data-p="1">Completo</button><button class="p05" data-p="0.5">Medio</button><button class="p0" data-p="0">No entregó</button><button class="pa" data-p="A">Ausente</button></div><div class="row" style="margin-top:8px"><button data-p="x">Cancelar</button>${v!==null?'<button class="danger" data-p="q">Quitar registro</button>':''}</div>`);
  $('panel').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
 function reanudar(){pend=null;pausa=false;$('cam').classList.remove('leido')}
@@ -193,9 +194,10 @@ function elegir(p){
  const c=C(),n=pend,a=actObj();if(n===null||!c||!a)return;
  const s=c.estudiantes.find(x=>x.n===n);
  if(p==='x'){setPanel('','Apunta al siguiente cuaderno.');ultimo.hasta=Date.now()+1500;reanudar();return}
- const val=p==='q'?null:Number(p);
+ const val=p==='q'?null:(p==='A'?'A':Number(p));
  accion({tipo:'registro',curso:cur,act:a.id,actNombre:a.nombre,n,nombre:s.nombre,puntaje:val});
  if(val===null)setPanel('',`Se quitó el registro de <b>${esc(s.nombre)}</b>.`);
+ else if(val==='A')setPanel('',`<p class="who">${esc(s.nombre)}</p><p style="margin:4px 0 0">Ausente · esta actividad no se le cuenta · ${esc(a.nombre)}</p>`);
  else setPanel(val>0?'ok':'no',`<p class="who">${esc(s.nombre)}</p><p style="margin:4px 0 0">${val>0?'+'+String(val).replace('.',',')+' punto':'No entregó'} · ${esc(a.nombre)}</p>`);
  ultimo.hasta=Date.now()+5000;reanudar();
 }
